@@ -17,8 +17,8 @@ uniform MVP mvp;
 
 void main()
 {
-   fPos = aPos;
-   fNor = (mvp.model * vec4(aNor, 0.0,)).rgb;
-   uv = aUv;
-   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
+  fPos = (mvp.model * vec4(aPos, 1.0)).rgb;
+  fNor = (mvp.model * vec4(aNor, 0.0)).rgb;
+  uv = aUv;
+  gl_Position = mvp.projection * mvp.view * mvp.model * vec4(aPos, 1.0);
 }

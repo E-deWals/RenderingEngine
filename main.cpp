@@ -144,22 +144,19 @@ int main() {
 
     const GLuint modelVertexShader = generateShader("shaders/modelVertex.vs", GL_VERTEX_SHADER);
     const GLuint fragmentShader = generateShader("shaders/fragment.fs", GL_FRAGMENT_SHADER);
-    const GLuint textureShader = generateShader("shaders/texture.fs", GL_FRAGMENT_SHADER);
 
     core::ShaderProgram modelShaderProgram(modelVertexShader, fragmentShader);
-    core::ShaderProgram textureShaderProgram(modelVertexShader, textureShader);
 
     glDeleteShader(modelVertexShader);
     glDeleteShader(fragmentShader);
-    glDeleteShader(textureShader);
 
     core::Mesh quad = core::Mesh::generateQuad();
     core::Model quadModel({quad});
     quadModel.translate(glm::vec3(0,0,-2.5));
     quadModel.scale(glm::vec3(5, 5, 1));
 
-    core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
-    //core::Model suzanne = core::AssimpLoader::loadModel("models/sphere.fbx");
+    //core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
+    core::Model suzanne = core::AssimpLoader::loadModel("models/sphere.fbx");
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
 
     glm::vec4 clearColor = glm::vec4(0.2f, 0.2f, 0.2f, 1.0f);
@@ -178,47 +175,39 @@ int main() {
         0.1f,
         glm::vec4 (1.0f,0.5f,1.0,1),
         glm::vec3(1, 1, 0),
-        1.0f,
-        glm::vec4 (0.5f,0,0.2f,1)
+        128.0f,
+        glm::vec4 (0.5f,0,0.2f,1),
+        0,
+        0
         );
 
+    std::vector<core::Light*> lights; //declaring list
+    lights.push_back(&light); // add to list
+    lights.push_back(new core::Light
+        (
+        glm::vec3(1,1,1),
+        core::Directional,
+        glm::vec3(0,0,0),
+        1.0f,
+        glm::vec4 (1.0f,1.0f,1.0f,1),
+        glm::vec3(1, 1, 0),
+        128.0f,
+        glm::vec4 (0.5f,0,0.2f,1),
+        0,
+        0
+        ));
 
-
-// uniforms
+//uniforms
     glUseProgram(modelShaderProgram.shaderPogram);
-
-    GLint lightColorUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].color");
-    glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(light.ambientLightColour));
-
-    GLint positionUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].position");
-    glUniform3fv(positionUniformLocation, 1, glm::value_ptr(light.lightPosition));
-
-    GLint intensityUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].intensity");
-    glUniform1f(intensityUniformLocation, light.ambientIntensity);
-
-    GLint lightDirectionUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].lightDirection");
-    glUniform3fv(lightDirectionUniformLocation, 1, glm::value_ptr(light.lightDirection));
-
-    GLint lightTypeUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].lightType");
-    glUniform1i(lightTypeUniformLocation, light.lightType);
 
     GLint cameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "camera.position");
     glUniform3fv(cameraPositionUniformLocation, 1, glm::value_ptr(camera.cameraPosition));
 
-    GLint sUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "lights[0].s");
-    glUniform1f(sUniformLocation, light.s);
-
-
 //matrix MVP
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(g_width) / static_cast<float>(g_height), 0.1f, 100.0f);
 
-    GLint textureUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "text");
-
-    core::ShaderData modelShaderData(modelShaderProgram.shaderPogram);
+    core::ShaderData modelShaderData(modelShaderProgram.shaderPogram, lights.size());
     modelShaderData.GetUniforms();
-
-    core::ShaderData textureShaderData(textureShaderProgram.shaderPogram);
-    textureShaderData.GetUniforms();
 
     GLint textureUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "objectTexture");
 
@@ -226,6 +215,7 @@ int main() {
     double finishFrameTime = 0.0;
     float deltaTime = 0.0f;
     float rotationStrength = 100.0f;
+    printf("starting rendering loop\n");
     while (!glfwWindowShouldClose(window)) {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -241,10 +231,9 @@ int main() {
         glm::mat4 view = glm::lookAt(camera.cameraPosition, camera.cameraTarget, camera.cameraUp);
         suzanne.rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength) * static_cast<float>(deltaTime));
 
-        textureShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
-
+        modelShaderData.ApplyLightUniforms(lights);
+        modelShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
         glActiveTexture(GL_TEXTURE0);
-        glUniform1i(textureUniform, 0);
         glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
         quadModel.render();
         glBindVertexArray(0);
@@ -270,7 +259,7 @@ int main() {
     }
 
     glDeleteProgram(modelShaderProgram.shaderPogram);
-    glDeleteProgram(textureShaderProgram.shaderPogram);
+    lights.clear();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

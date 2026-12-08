@@ -8,22 +8,25 @@ namespace core {
         glm::vec3 lightPosition,
         LightType lightType,
         glm::vec3 attenuation,
-        float ambientIntensity,
+        float intensity,
         glm::vec3 ambientLightColour,
         glm::vec3 lightDirection,
         float s,
-        glm::vec3 specularColour)
+        glm::vec3 specularColour,
+        float spotLightAngle,
+        float spotLightFalloff)
     {
 
         this -> lightPosition = lightPosition;
         this -> lightType = lightType;
         this -> attenuation = attenuation;
-        this -> ambientIntensity = ambientIntensity;
+        this -> ambientIntensity = intensity;
         this -> ambientLightColour = ambientLightColour;
         this -> lightDirection = lightDirection;
         this -> s = s;
         this -> specularColour = specularColour;
-
+        this -> spotLightAngle = spotLightAngle;
+        this -> spotLightFalloff = spotLightFalloff;
     }
 
     Light::~Light() = default;

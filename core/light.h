@@ -7,10 +7,10 @@
 
 namespace core {
     enum LightType {
-        Directional = 0,
-        Point = 1,
-        Spot = 2,
-        Ambient = 3
+        Ambient = 0,
+        Directional = 1,
+        Point = 2,
+        Spot = 3
     };
     class Light {
     public:
@@ -29,16 +29,21 @@ namespace core {
         float s; //shiny amount; higher is smaller shine radius
         glm::vec3 specularColour;
 
+        float spotLightAngle;
+        float spotLightFalloff;
+
         Light // constructor
         (
         glm::vec3 lightPosition,
         LightType lightType,
         glm::vec3 attenuation,
-        float ambientIntensity,
+        float intensity,
         glm::vec3 ambientLightColour,
         glm::vec3 lightDirection,
         float s,
-        glm::vec3 specularColour
+        glm::vec3 specularColour,
+        float spotLightAngle,
+        float spotLightFalloff
         );
         ~Light(); // deconstructor
     };
