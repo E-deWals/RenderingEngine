@@ -10,6 +10,7 @@
 #include "core/camera.h"
 #include "core/texture.h"
 #include "core/light.h"
+#include "core/ShaderData.h"
 #include "core/ShaderProgram.h"
 
 //#define MAC_CLION
@@ -211,17 +212,13 @@ int main() {
 //matrix MVP
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(g_width) / static_cast<float>(g_height), 0.1f, 100.0f);
 
-    GLint mvpMatrixUniform = glGetUniformLocation(modelShaderProgram.shaderPogram, "mvpMatrix");
-    GLint textureModelUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "mvpMatrix");
     GLint textureUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "text");
 
-    GLint modelMatrixUniform = glGetUniformLocation(modelShaderProgram.shaderPogram, "mvp.model");
-    GLint viewMatrixUniform = glGetUniformLocation(modelShaderProgram.shaderPogram, "mvp.view");
-    GLint projectionMatrixUniform = glGetUniformLocation(modelShaderProgram.shaderPogram, "mvp.projection");
+    core::ShaderData modelShaderData(modelShaderProgram.shaderPogram);
+    modelShaderData.GetUniforms();
 
-    GLint textureShaderModelMatrixUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "mvp.model");
-    GLint textureShaderViewMatrixUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "mvp.view");
-    GLint textureShaderProjectionMatrixUniform = glGetUniformLocation(textureShaderProgram.shaderPogram, "mvp.projection");
+    core::ShaderData textureShaderData(textureShaderProgram.shaderPogram);
+    textureShaderData.GetUniforms();
 
     GLint textureUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "objectTexture");
 
@@ -244,10 +241,7 @@ int main() {
         glm::mat4 view = glm::lookAt(camera.cameraPosition, camera.cameraTarget, camera.cameraUp);
         suzanne.rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength) * static_cast<float>(deltaTime));
 
-        glUseProgram(textureShaderProgram.shaderPogram);
-        glUniformMatrix4fv(textureShaderModelMatrixUniform, 1, GL_FALSE, glm::value_ptr(quadModel.getModelMatrix()));
-        glUniformMatrix4fv(textureShaderViewMatrixUniform, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(textureShaderProjectionMatrixUniform, 1, GL_FALSE, glm::value_ptr(projection));
+        textureShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
 
         glActiveTexture(GL_TEXTURE0);
         glUniform1i(textureUniform, 0);
@@ -256,11 +250,7 @@ int main() {
         glBindVertexArray(0);
         glActiveTexture(GL_TEXTURE0);
 
-
-        glUseProgram(modelShaderProgram.shaderPogram);
-        glUniformMatrix4fv(modelMatrixUniform, 1, GL_FALSE, glm::value_ptr(suzanne.getModelMatrix()));
-        glUniformMatrix4fv(viewMatrixUniform, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(projectionMatrixUniform, 1, GL_FALSE, glm::value_ptr(projection));
+        modelShaderData.ApplyMatrixUniforms(suzanne.getModelMatrix(), view, projection);
 
         glActiveTexture(GL_TEXTURE0);
         glUniform1i(textureUniformLocation, 0);
