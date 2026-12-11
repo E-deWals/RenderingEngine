@@ -10,6 +10,8 @@
 #include "core/camera.h"
 #include "core/texture.h"
 #include "core/light.h"
+#include "core/Scene.h"
+#include "core/SceneObject.h"
 #include "core/ShaderData.h"
 #include "core/ShaderProgram.h"
 
@@ -54,7 +56,6 @@ void ProcessCameraInput(GLFWwindow *window, core::Camera &camera, float deltaTim
         camera.cameraPosition += camera.cameraDirection * deltaTime * speed;
         camera.cameraTarget += camera.cameraDirection * deltaTime * speed;
     }
-
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
         camera.cameraPosition -= camera.cameraRight * deltaTime * speed;
         camera.cameraTarget -= camera.cameraRight * deltaTime * speed;
@@ -62,6 +63,14 @@ void ProcessCameraInput(GLFWwindow *window, core::Camera &camera, float deltaTim
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
         camera.cameraPosition += camera.cameraRight * deltaTime * speed;
         camera.cameraTarget += camera.cameraRight * deltaTime * speed;
+    }
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+        camera.cameraPosition += camera.cameraUp * deltaTime * speed;
+        camera.cameraTarget += camera.cameraUp * deltaTime * speed;
+    }
+    if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) {
+        camera.cameraPosition -= camera.cameraUp * deltaTime * speed;
+        camera.cameraTarget -= camera.cameraUp * deltaTime * speed;
     }
 }
 
@@ -155,7 +164,8 @@ int main() {
     quadModel.translate(glm::vec3(0,0,-2.5));
     quadModel.scale(glm::vec3(5, 5, 1));
 
-    //core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
+
+    core::Model monkey = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     core::Model suzanne = core::AssimpLoader::loadModel("models/sphere.fbx");
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
     core::Texture bombaTexture("textures/bomba.png");
@@ -225,23 +235,33 @@ int main() {
         0
         ));
 
-//uniforms
-    glUseProgram(modelShaderProgram.shaderPogram);
-
-
 //matrix MVP
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(g_width) / static_cast<float>(g_height), 0.1f, 100.0f);
 
     core::ShaderData modelShaderData(modelShaderProgram.shaderPogram, lights.size(), 1);
     modelShaderData.GetUniforms();
 
-    GLint textureUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "objectTexture");
+    //add objects to scene
+    std::vector<core::SceneObject*> sceneObjects;
+    sceneObjects.push_back(new core::SceneObject(&quadModel, &modelShaderData, {bombaTexture.getId()}));
+    sceneObjects.push_back(new core::SceneObject(&suzanne, &modelShaderData, {cmgtGatoTexture.getId()}));
+
+    //scene 2
+    std::vector<core::SceneObject*> sceneObjects2;
+    sceneObjects2.push_back(new core::SceneObject(&monkey, &modelShaderData, {bombaTexture.getId()}));
+
+    std::vector<core::Scene*> scenes;
+    scenes.push_back(new core::Scene(sceneObjects, lights));
+    scenes.push_back(new core::Scene(sceneObjects2, lights));
 
     double currentTime = glfwGetTime();
     double finishFrameTime = 0.0;
     float deltaTime = 0.0f;
     float rotationStrength = 100.0f;
     printf("starting rendering loop\n");
+    int sceneIndex = 0;
+
+
     while (!glfwWindowShouldClose(window)) {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -250,6 +270,14 @@ int main() {
         ImGui::NewFrame();
         ImGui::Begin("Raw Engine v2");
         ImGui::Text("Hello :)");
+
+        if (ImGui::Button("Scene Switcher")) {
+            sceneIndex++;
+            if (sceneIndex >= scenes.size())
+            {
+                sceneIndex = 0;
+            }
+        }
         ImGui::End();
 
         processInput(window);
@@ -257,20 +285,15 @@ int main() {
         glm::mat4 view = glm::lookAt(camera.cameraPosition, camera.cameraTarget, camera.cameraUp);
         suzanne.rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength) * static_cast<float>(deltaTime));
 
-        modelShaderData.ApplyLightUniforms(lights);
+        modelShaderData.ApplyLightUniforms(scenes.at(sceneIndex)->lights);
         modelShaderData.ApplyCameraPositionUniform(camera.cameraPosition);
-
-
-        modelShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
-        modelShaderData.ApplyTextureUniform(bombaTexture.getId(), 0);
-
-        quadModel.render();
-
-
-        modelShaderData.ApplyMatrixUniforms(suzanne.getModelMatrix(), view, projection);
-        modelShaderData.ApplyTextureUniform(cmgtGatoTexture.getId(), 0);
-
-        suzanne.render();
+        for (core::SceneObject* sceneObject : scenes.at(sceneIndex) -> sceneObjects) {
+            sceneObject -> shaderData -> ApplyMatrixUniforms(sceneObject -> model -> getModelMatrix(), view, projection);
+            for (int i = 0; i < sceneObject -> textures.size(); i++) {
+                sceneObject -> shaderData -> ApplyTextureUniform(sceneObject -> textures.at(i), i);
+            }
+            sceneObject -> model -> render();
+        }
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -284,6 +307,9 @@ int main() {
 
     glDeleteProgram(modelShaderProgram.shaderPogram);
     lights.clear();
+    scenes.clear();
+    sceneObjects.clear();
+    sceneObjects2.clear();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

@@ -28,6 +28,10 @@ set(IMGUI_SOURCES
         main.cpp
         core/ShaderData.cpp
         core/ShaderData.h
+        core/SceneObject.cpp
+        core/SceneObject.h
+        core/Scene.cpp
+        core/Scene.h
 )
 
 add_executable(RawEngine main.cpp
