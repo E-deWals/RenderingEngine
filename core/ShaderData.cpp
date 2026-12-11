@@ -9,11 +9,13 @@
 #include <glm/gtc/type_ptr.hpp>
 
 namespace core {
-    ShaderData::ShaderData(GLuint shaderProgram, int lightCount)
+    ShaderData::ShaderData(GLuint shaderProgram, int lightCount, int textureCount)
     {
         this->shaderProgram = shaderProgram;
         this->lightCount = lightCount;
         this->lightCountUniform = glGetUniformLocation(shaderProgram, "lightCount");
+        this->textureCount = textureCount;
+        this->textureCountUniform = glGetUniformLocation(shaderProgram, "textureCount");
     }
 
     ShaderData::~ShaderData()
@@ -26,6 +28,7 @@ namespace core {
         this->spotLightAngleUniforms.clear();
         this->spotLightFalloffUniforms.clear();
         this->sUniforms.clear();
+        this->textureUniforms.clear();
     }
 
 
@@ -40,6 +43,14 @@ namespace core {
         //camera
         uniformLocation = "camera.position";
         cameraPositionUniform = glGetUniformLocation(shaderProgram, uniformLocation.c_str());
+
+        //texture
+        glUniform1i(textureCountUniform, textureCount);
+        for (int i = 0; i < textureCount; i++)
+        {
+            uniformLocation = "textures[" + std::to_string(i) + "]";
+            textureUniforms.push_back(glGetUniformLocation(shaderProgram, uniformLocation.c_str()));
+        }
 
         //lights
         for (int i = 0; i < lightCount ; i++)
@@ -103,6 +114,10 @@ namespace core {
         glUniform3fv(cameraPositionUniform, 1, glm::value_ptr(cameraPosition));
     }
 
-
-
+    //Activate Textures
+    void ShaderData::ApplyTextureUniform(GLuint texture, int index) const {
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(textureUniforms.at(index), 0);
+        glBindTexture(GL_TEXTURE_2D, texture);
+    }
 }// core

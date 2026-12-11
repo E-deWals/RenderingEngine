@@ -14,7 +14,7 @@ namespace core {
     class ShaderData
     {
     public:
-        ShaderData(GLuint shaderProgram ,int lightCount);
+        ShaderData(GLuint shaderProgram ,int lightCount, int textureCount);
         ~ShaderData();
         GLuint shaderProgram;
         GLint modelMatrixUniform;
@@ -23,6 +23,11 @@ namespace core {
 
         //camera
         GLint cameraPositionUniform;
+
+        //texture
+        std::vector<GLint> textureUniforms;
+        int textureCount;
+        GLint textureCountUniform;
 
         //added for light
         int lightCount;
@@ -42,6 +47,9 @@ namespace core {
 
         //camera
         void ApplyCameraPositionUniform(glm::vec3 cameraPosition) const;
+
+        //textures
+        void ApplyTextureUniform(GLuint texture, int index) const;
 
     };
 } // core

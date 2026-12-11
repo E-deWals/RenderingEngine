@@ -36,7 +36,9 @@ struct MVP
 uniform MVP mvp;
 uniform Camera camera;
 
-uniform sampler2D objectTexture;
+//uniform sampler2D objectTexture;
+uniform sampler2D textures[20];
+uniform int textureCount;
 void main()
 {
 
@@ -62,7 +64,7 @@ void main()
 
 //Declare base variables
     vec3 finalColor = vec3(0,0,0);
-    vec4 objectColor = texture(objectTexture, uv);
+    vec4 objectColor = texture(textures[0], uv);
     vec3 normal = normalize(fNor);
 
     //Light Calculation
@@ -97,6 +99,7 @@ void main()
                 else if(lights[i].lightType == 2)
                 {
                     vec3 lightDirection = normalize(lights[i].position - fPos);
+
                     float nDotL = max(dot(lightDirection, normal),0);
                     diffuseColor += nDotL * lights[i].intensity * lights[i].color.rgb * objectColor.rgb;
                     if (nDotL > 0.0)
@@ -111,15 +114,16 @@ void main()
                 else if(lights[i].lightType == 3)
                 {
                     vec3 lightDirection = normalize(lights[i].position - fPos);
-                    float angle = (dot(lightDirection, lights[i].lightDirection) -1) * -90; // convert -1...1 to 180...0 to calculate the angle between the two directions
+                    float angle = (dot(lightDirection, normalize(lights[i].lightDirection)) -1) * -90; // convert -1...1 to 180...0 to calculate the angle between the two directions
                     if(angle < lights[i].spotLightAngle)
                     {
                         float angleRatio = 0;
                         if(lights[i].spotLightAngle - lights[i].spotLightFalloff > 0)
                         {
-                            angleRatio = max(angle - lights[i].spotLightFalloff / lights[i].spotLightAngle - lights[i].spotLightFalloff,0);
+                            angleRatio = pow(min(max((angle - lights[i].spotLightFalloff) / (lights[i].spotLightAngle - lights[i].spotLightFalloff),0),1), 1.5);
                         }
                         angleRatio = 1 - angleRatio;
+
                         float nDotL = max(dot(lightDirection, normal),0);
                         diffuseColor +=  nDotL * lights[i].intensity * angleRatio * lights[i].color.rgb * objectColor.rgb;
                         if(nDotL > 0.0)

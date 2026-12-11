@@ -158,7 +158,7 @@ int main() {
     //core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     core::Model suzanne = core::AssimpLoader::loadModel("models/sphere.fbx");
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
-
+    core::Texture bombaTexture("textures/bomba.png");
     glm::vec4 clearColor = glm::vec4(0.2f, 0.2f, 0.2f, 1.0f);
     glClearColor(clearColor.r,
                  clearColor.g, clearColor.b, clearColor.a);
@@ -185,12 +185,40 @@ int main() {
     lights.push_back(&light); // add to list
     lights.push_back(new core::Light
         (
-        glm::vec3(1,1,1),
+        glm::vec3(0,0,1),
         core::Directional,
         glm::vec3(0,0,0),
         1.0f,
         glm::vec4 (1.0f,1.0f,1.0f,1),
-        glm::vec3(1, 1, 0),
+        glm::vec3(-1, -1, 0.1f),
+        128.0f,
+        glm::vec4 (0.5f,0,0.2f,1),
+        0,
+        0
+        ));
+
+    lights.push_back(new core::Light
+        (
+        glm::vec3(0,0,5),
+        core::Spot,
+        glm::vec3(0,0,0),
+        1.0f,
+        glm::vec4 (1.0f,1.0f,1.0f,1),
+        glm::vec3(-0.4f, -0.70f, 1),
+        128.0f,
+        glm::vec4 (0.5f,0,0.2f,1),
+        13.5f,
+        5
+        ));
+
+    lights.push_back(new core::Light
+        (
+        glm::vec3(3.0f,-3,-1),
+        core::Point,
+        glm::vec3(0,0.25f,0.25f),
+        1.0f,
+        glm::vec4 (1.0f,0.5f,0.0f,1),
+        glm::vec3(-0.4f, -0.70f, 1),
         128.0f,
         glm::vec4 (0.5f,0,0.2f,1),
         0,
@@ -204,7 +232,7 @@ int main() {
 //matrix MVP
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(g_width) / static_cast<float>(g_height), 0.1f, 100.0f);
 
-    core::ShaderData modelShaderData(modelShaderProgram.shaderPogram, lights.size());
+    core::ShaderData modelShaderData(modelShaderProgram.shaderPogram, lights.size(), 1);
     modelShaderData.GetUniforms();
 
     GLint textureUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "objectTexture");
@@ -230,22 +258,19 @@ int main() {
         suzanne.rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength) * static_cast<float>(deltaTime));
 
         modelShaderData.ApplyLightUniforms(lights);
-        modelShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
         modelShaderData.ApplyCameraPositionUniform(camera.cameraPosition);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
+
+
+        modelShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
+        modelShaderData.ApplyTextureUniform(bombaTexture.getId(), 0);
+
         quadModel.render();
-        glBindVertexArray(0);
-        glActiveTexture(GL_TEXTURE0);
+
 
         modelShaderData.ApplyMatrixUniforms(suzanne.getModelMatrix(), view, projection);
-
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(textureUniformLocation, 0);
-        glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
+        modelShaderData.ApplyTextureUniform(cmgtGatoTexture.getId(), 0);
 
         suzanne.render();
-        glBindVertexArray(0);
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
