@@ -200,8 +200,6 @@ int main() {
 //uniforms
     glUseProgram(modelShaderProgram.shaderPogram);
 
-    GLint cameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram.shaderPogram, "camera.position");
-    glUniform3fv(cameraPositionUniformLocation, 1, glm::value_ptr(camera.cameraPosition));
 
 //matrix MVP
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), static_cast<float>(g_width) / static_cast<float>(g_height), 0.1f, 100.0f);
@@ -233,6 +231,7 @@ int main() {
 
         modelShaderData.ApplyLightUniforms(lights);
         modelShaderData.ApplyMatrixUniforms(quadModel.getModelMatrix(), view, projection);
+        modelShaderData.ApplyCameraPositionUniform(camera.cameraPosition);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
         quadModel.render();

@@ -21,6 +21,9 @@ namespace core {
         GLint viewMatrixUniform;
         GLint projectionMatrixUniform;
 
+        //camera
+        GLint cameraPositionUniform;
+
         //added for light
         int lightCount;
         GLint lightCountUniform;
@@ -36,6 +39,9 @@ namespace core {
         void GetUniforms();
         void ApplyMatrixUniforms(glm::mat4 modelMatrix, glm::mat4 viewMatrix, glm::mat4 projectionMatrix) const;
         void ApplyLightUniforms(std::vector<Light*> lights) const;
+
+        //camera
+        void ApplyCameraPositionUniform(glm::vec3 cameraPosition) const;
 
     };
 } // core

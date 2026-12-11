@@ -37,6 +37,10 @@ namespace core {
         uniformLocation = "mvp.projection";
         projectionMatrixUniform = glGetUniformLocation(shaderProgram, uniformLocation.c_str());
 
+        //camera
+        uniformLocation = "camera.position";
+        cameraPositionUniform = glGetUniformLocation(shaderProgram, uniformLocation.c_str());
+
         //lights
         for (int i = 0; i < lightCount ; i++)
         {
@@ -92,7 +96,12 @@ namespace core {
              }
         }
 
-
+    //camera position
+    void ShaderData::ApplyCameraPositionUniform(glm::vec3 cameraPosition) const
+    {
+        glUseProgram(shaderProgram);
+        glUniform3fv(cameraPositionUniform, 1, glm::value_ptr(cameraPosition));
+    }
 
 
 
